@@ -2,3 +2,4 @@
 build/
 .idea/
 chrome-history.alfredworkflow
+.tool-versions
