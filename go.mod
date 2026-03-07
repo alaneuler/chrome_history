@@ -1,6 +1,6 @@
 module me.alaneuler/chrome_history
 
-go 1.22
+go 1.26.1
 
 require (
 	github.com/deanishe/awgo v0.29.1
