@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 
 	aw "github.com/deanishe/awgo"
 	"gorm.io/gorm"
@@ -59,7 +60,16 @@ func ObtainIcon(db *gorm.DB, entryDao *EntryDao) *aw.Icon {
 	return nil
 }
 
+var iconLocks sync.Map // favicon ID -> *sync.Mutex
+
 func doObtainIcon(dao FaviconsDao) (*aw.Icon, error) {
+	// Ensure multiple goroutines don't try to write the same favicon
+	// file.
+	lock, _ := iconLocks.LoadOrStore(dao.ID, new(sync.Mutex))
+	mu := lock.(*sync.Mutex)
+	mu.Lock()
+	defer mu.Unlock()
+
 	imagePath := filepath.Join(cacheDir, strconv.FormatInt(dao.ID, 10))
 	if PathExists(imagePath) {
 		return &aw.Icon{
