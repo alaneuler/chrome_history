@@ -113,11 +113,11 @@ func toEntriesParallel(daoList []*EntryDao) []*Entry {
 		go func() {
 			defer wg.Done()
 
-			mu.Lock()
-			defer mu.Unlock()
-
 			entry := toEntry(dao)
 			entry.Icon = ObtainIcon(db, dao)
+
+			mu.Lock()
+			defer mu.Unlock()
 			entries = append(entries, entry)
 		}()
 	}
