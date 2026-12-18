@@ -26,6 +26,7 @@ const (
 var (
 	historyDatabasePath string
 	faviconDatabasePath string
+	bookmarksFilePath   string
 )
 
 func init() {
@@ -37,9 +38,20 @@ func init() {
 	home, _ := os.UserHomeDir()
 	historyDatabasePath = filepath.Join(home, chromePath, profile, "History")
 	faviconDatabasePath = filepath.Join(home, chromePath, profile, "Favicons")
+	bookmarksFilePath = filepath.Join(home, chromePath, profile, "Bookmarks")
 }
 
 func Query(query string, limit int, parallel bool) []*Entry {
+	history := queryHistory(query, limit)
+	bookmarks := queryBookmarks(bookmarksFilePath, query)
+	entries := mergeBookmarks(history, bookmarks, limit)
+	if parallel {
+		return toEntriesParallel(entries)
+	}
+	return toEntries(entries)
+}
+
+func queryHistory(query string, limit int) []*EntryDao {
 	db, err := openHistoryDb()
 	if err != nil {
 		slog.Error("Open Chrome history database", "error", err)
@@ -59,11 +71,7 @@ func Query(query string, limit int, parallel bool) []*Entry {
 
 	var entries []*EntryDao
 	db.Find(&entries)
-	entries = filter(entries)
-	if parallel {
-		return toEntriesParallel(entries)
-	}
-	return toEntries(entries)
+	return entries
 }
 
 func filter(daoList []*EntryDao) []*EntryDao {
